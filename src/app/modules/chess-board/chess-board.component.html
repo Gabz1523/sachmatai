@@ -2,6 +2,7 @@
     <div *ngFor="let row of chessBoardView; let x = index" class="row">
         <div *ngFor="let piece of row; let y = index" class="square" [ngClass]="{'dark': isSquareDark(x, y), 'light': !isSquareDark(x, y)}">
             
+            <img *ngIf="piece" [src]="pieceImagePaths[piece]" [alt]="piece" class="piece">
         </div>
     </div>
 </div>

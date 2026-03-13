@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { Color, FENChar } from '../../chess-logic/models';
+import { Color, FENChar, pieceImagePaths } from '../../chess-logic/models';
 import { ChessBoard } from '../../chess-logic/chess-board';
 import { CommonModule } from '@angular/common';
 
@@ -10,6 +10,8 @@ import { CommonModule } from '@angular/common';
   styleUrl: './chess-board.component.css',
 })
 export class ChessBoardComponent {
+  public pieceImagePaths = pieceImagePaths;
+  
   private chessBoard = new ChessBoard();
   public chessBoardView: (FENChar|null)[][] = this.chessBoard.chessBoardView;
   public get playerColor(): Color {

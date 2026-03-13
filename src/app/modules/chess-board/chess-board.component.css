@@ -51,7 +51,7 @@
 }
 
 .dark {
-    background-color: #779AAF
+    background-color: #626f77
 }
 
 .light {
@@ -59,7 +59,7 @@
 }
 
 .piece {
-    width: 50px;
+    width: 55px;
 }
 
 .selected-square {
