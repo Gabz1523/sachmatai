@@ -37,3 +37,5 @@ export const pieceImagePaths: Readonly<Record<FENChar, string>> = {
     [FENChar.BlackQueen]: "../assets/pieces/black/bq.svg",
     [FENChar.BlackKing]: "../assets/pieces/black/bk.svg"
 }
+
+export type SafeSquares = Map<string, Coords[]>;
