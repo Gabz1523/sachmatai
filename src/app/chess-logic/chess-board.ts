@@ -90,7 +90,7 @@ export class ChessBoard {
                     else {
                         while(this.areCoordsValid(newX, newY)) {
                             const attackedPiece: Piece|null = this.chessBoard[newX][newY];
-                            if(attackedPiece instanceof King && attackedPiece.color === playerColor) return false;
+                            if(attackedPiece instanceof King && attackedPiece.color === playerColor) return true;
 
                             if(attackedPiece !== null) break;
 
@@ -118,7 +118,7 @@ export class ChessBoard {
         const isPositionSafe: boolean = !this.isInCheck(piece.color);
 
         this.chessBoard[prevX][prevY] = piece;
-        this.chessBoard[newX][newY] = null;
+        this.chessBoard[newX][newY] = newPiece;
 
         return isPositionSafe;
     }
@@ -143,7 +143,7 @@ export class ChessBoard {
                     if(newPiece && newPiece.color === piece.color) continue;
                     
                     if(piece instanceof Pawn) {
-                        if(dx === 2 || dy === -2){
+                        if(dx === 2 || dx === -2){
                             if(newPiece) continue;
                             if(this.chessBoard[newX + (dx === 2 ? -1 : 1)][newY]) continue;
                         }
