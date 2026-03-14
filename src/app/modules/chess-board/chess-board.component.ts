@@ -40,10 +40,20 @@ export class ChessBoardComponent {
     return this.pieceSafeSquares.some(coords => coords.x === x && coords.y === y);
   }
 
+  private unmarkingPreviouslySelectedAndSafeSquares(): void {
+    this.selectedSquare = { piece: null};
+    this.pieceSafeSquares = [];
+  }
+
   public selectingPiece(x: number, y: number): void{
     const piece: FENChar | null = this.chessBoardView[x][y];
     if(!piece) return;
     if(this.isWrongPieceSelected(piece)) return;
+
+    const isSameSquareClicked: boolean = !!this.selectedSquare.piece && this.selectedSquare.x === x && this.selectedSquare.y === y;
+    
+    this.unmarkingPreviouslySelectedAndSafeSquares();
+    if(isSameSquareClicked) return;
 
     this.selectedSquare = {piece, x, y};
     this.pieceSafeSquares = this.safeSquares.get(x + "," + y) || [];
@@ -56,6 +66,7 @@ export class ChessBoardComponent {
     const {x:prevX, y: prevY} = this.selectedSquare;
     this.chessBoard.move(prevX, prevY, newX, newY);
     this.chessBoardView = this.chessBoard.chessBoardView;
+    this.unmarkingPreviouslySelectedAndSafeSquares();
   }
 
   public move(x: number, y: number): void{
