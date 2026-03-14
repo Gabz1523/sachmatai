@@ -6,7 +6,6 @@ import { Piece } from "./pieces/piece";
 import { Queen } from "./pieces/queen";
 import { Rook } from "./pieces/rook";
 import { Pawn } from "./pieces/pawn";
-import { fakeAsync } from "@angular/core/testing";
 
 export class ChessBoard {
     private chessBoard:(Piece|null)[][];
@@ -15,6 +14,10 @@ export class ChessBoard {
     private _safeSquares: SafeSquares;
     private _lastMove: LastMove|undefined;
     private _checkState: CheckState = {isInCheck: false};
+    private fiftyMoveRuleCounter: number = 0;
+
+    private _isGameOver: boolean = false;
+    private _gameOverMessage: string|undefined;
 
     constructor() {
         this.chessBoard = [
@@ -70,6 +73,14 @@ export class ChessBoard {
 
     public get checkState(): CheckState{
         return this._checkState;
+    }
+
+    public get gameOverMessage(): string|undefined{
+        return this._gameOverMessage;
+    }
+
+    public get isGameOver(): boolean{
+        return this._isGameOver;
     }
 
     public static isSquareDark(x: number, y: number): boolean{
@@ -256,6 +267,7 @@ export class ChessBoard {
     }
 
     public move(prevX: number, prevY: number, newX: number, newY: number, promotedPieceType: FENChar|null): void{
+        if(this._isGameOver) throw new Error("Game is over");
         if(!this.areCoordsValid(prevX, prevY) || !this.areCoordsValid(newX, newY)) return;
 
         const piece: Piece|null = this.chessBoard[prevX][prevY];
@@ -267,6 +279,11 @@ export class ChessBoard {
 
         if((piece instanceof Pawn || piece instanceof King || piece instanceof Rook) && !piece.hasMoved)
             piece.hasMoved = true;
+
+        const isPieceTaken: boolean = this.chessBoard[newX][newY] !== null;
+
+        if(piece instanceof Pawn || isPieceTaken) this.fiftyMoveRuleCounter = 0;
+        else this.fiftyMoveRuleCounter += 0.5;
 
         this.handlingSpecialMoves(piece, prevX, prevY, newX, newY);
 
@@ -283,6 +300,7 @@ export class ChessBoard {
         this._playerColor = this._playerColor === Color.White ? Color.Black : Color.White;
         this.isInCheck(this._playerColor, true);
         this._safeSquares = this.findSafeSquares();
+        this._isGameOver = this.isGameFinished();
     }
 
     private handlingSpecialMoves(piece: Piece, prevX: number, prevY: number, newX: number, newY: number): void {
@@ -312,5 +330,26 @@ export class ChessBoard {
             return new Rook(this._playerColor);
 
         return new Queen(this._playerColor);
+    }
+
+    private isGameFinished(): boolean{
+        if(!this._safeSquares.size){
+            if(this._checkState.isInCheck){
+                const prevPlayer: string = this._playerColor === Color.White ? "Black" : "White";
+                this._gameOverMessage = prevPlayer + "won by checkmate";
+            }
+            else {
+                this._gameOverMessage = "Stalemate";
+            }
+
+            return true;
+        }
+
+        if(this.fiftyMoveRuleCounter === 50){
+            this._gameOverMessage = "Draw due fifty move rule without capturing piece";
+            return true;
+        }
+
+        return false;
     }
 }
