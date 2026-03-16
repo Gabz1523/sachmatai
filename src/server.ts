@@ -5,28 +5,95 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { Server, Socket } from 'socket.io';
+import {
+  JoinRoomPayload,
+  MovePiecePayload,
+  ServerErrorPayload,
+  multiplayerEvents,
+} from './app/multiplayer/model';
+import { RoomManager } from './app/multiplayer/room-manager';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
+const httpServer = createServer(app);
 const angularApp = new AngularNodeAppEngine();
+const roomManager = new RoomManager();
 
-/**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
- */
+const io = new Server(httpServer, {
+  cors: {
+    origin: true,
+    credentials: true,
+  },
+});
 
-/**
- * Serve static files from /browser
- */
+function emitError(socket: Socket, message: string): void {
+  const payload: ServerErrorPayload = { message };
+  socket.emit(multiplayerEvents.roomError, payload);
+}
+
+io.on('connection', (socket: Socket) => {
+  socket.on(multiplayerEvents.createRoom, () => {
+    try {
+      const createdRoom = roomManager.createRoom(socket.id);
+      socket.join(createdRoom.roomCode);
+      socket.emit(multiplayerEvents.roomCreated, createdRoom);
+    } catch (error) {
+      emitError(
+        socket,
+        error instanceof Error ? error.message : 'Could not create room',
+      );
+    }
+  });
+
+  socket.on(multiplayerEvents.joinRoom, (payload: JoinRoomPayload) => {
+    try {
+      const joinedRoom = roomManager.joinRoom(socket.id, payload.roomCode);
+      socket.join(joinedRoom.roomCode);
+      socket.emit(multiplayerEvents.roomJoined, joinedRoom);
+
+      io.to(joinedRoom.roomCode).emit(multiplayerEvents.roomState, {
+        roomCode: joinedRoom.roomCode,
+        state: joinedRoom.state,
+      });
+    } catch (error) {
+      emitError(
+        socket,
+        error instanceof Error ? error.message : 'Could not join room',
+      );
+    }
+  });
+
+  socket.on(multiplayerEvents.movePiece, (payload: MovePiecePayload) => {
+    try {
+      const moveResult = roomManager.movePiece(socket.id, payload);
+
+      io.to(moveResult.roomCode).emit(multiplayerEvents.roomState, {
+        roomCode: moveResult.roomCode,
+        state: moveResult.state,
+      });
+    } catch (error) {
+      emitError(
+        socket,
+        error instanceof Error ? error.message : 'Could not make move',
+      );
+    }
+  });
+
+  socket.on('disconnect', () => {
+    const disconnectResult = roomManager.removeSocket(socket.id);
+
+    if (disconnectResult?.opponentSocketId) {
+      io.to(disconnectResult.opponentSocketId).emit(
+        multiplayerEvents.opponentLeft,
+      );
+    }
+  });
+});
+
 app.use(
   express.static(browserDistFolder, {
     maxAge: '1y',
@@ -35,9 +102,6 @@ app.use(
   }),
 );
 
-/**
- * Handle all other requests by rendering the Angular application.
- */
 app.use((req, res, next) => {
   angularApp
     .handle(req)
@@ -47,22 +111,12 @@ app.use((req, res, next) => {
     .catch(next);
 });
 
-/**
- * Start the server if this module is the main entry point, or it is ran via PM2.
- * The server listens on the port defined by the `PORT` environment variable, or defaults to 4000.
- */
 if (isMainModule(import.meta.url) || process.env['pm_id']) {
-  const port = process.env['PORT'] || 4000;
-  app.listen(port, (error) => {
-    if (error) {
-      throw error;
-    }
+  const port = Number(process.env['PORT'] || 4000);
 
+  httpServer.listen(port, () => {
     console.log(`Node Express server listening on http://localhost:${port}`);
   });
 }
 
-/**
- * Request handler used by the Angular CLI (for dev-server and during build) or Firebase Cloud Functions.
- */
 export const reqHandler = createNodeRequestHandler(app);

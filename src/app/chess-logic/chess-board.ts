@@ -6,6 +6,7 @@ import { Piece } from "./pieces/piece";
 import { Queen } from "./pieces/queen";
 import { Rook } from "./pieces/rook";
 import { Pawn } from "./pieces/pawn";
+import { MultiplayerBoardState, SerializableLastMove } from "../multiplayer/model";
 
 export class ChessBoard {
     private chessBoard:(Piece|null)[][];
@@ -51,6 +52,44 @@ export class ChessBoard {
             ]
         ];
         this._safeSquares = this.findSafeSquares();
+    }
+
+    public get multiplayerState(): MultiplayerBoardState{
+        return {
+            board: this.chessBoardView,
+            playerToMove: this._playerColor,
+            lastMove: this.serializeLastMove(),
+            checkState: this._checkState,
+            isGameOver: this._isGameOver,
+            gameOverMessage: this._gameOverMessage ?? null,
+            safeSquares: this.serializeSafeSquares(),
+        };
+    }
+
+    private serializeLastMove(): SerializableLastMove|null{
+        if(!this._lastMove) return null;
+
+        const { piece, prevX, prevY, currX, currY } = this._lastMove;
+
+
+        return {
+            piece: piece.FENChar,
+            prevX,
+            prevY,
+            currX,
+            currY
+        }
+    }
+
+    
+        private serializeSafeSquares(): Record<string, Coords[]> {
+        const serialized: Record<string, Coords[]> = {};
+
+        for (const [key, value] of this._safeSquares.entries()) {
+            serialized[key] = value;
+        }
+
+        return serialized;
     }
 
     public get playerColor(): Color {
