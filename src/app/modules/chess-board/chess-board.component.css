@@ -1,9 +1,9 @@
 .chess-board {
     display: flex;
-    justify-content: center;
-    flex-direction: column-reverse;
+    flex-direction: column;
+    align-items: center;
     width: 480px;
-    height: 480px;
+    gap: 12px;
 }
 
 .rotated {
@@ -27,15 +27,34 @@
 }
 
 
+.board-grid {
+    display: flex;
+    flex-direction: column-reverse;
+    width: 480px;
+    height: 480px;
+}
+
+.row {
+    display: flex;
+    flex-direction: row;
+}
+
+.game-over-message,
+.promotion-dialog {
+    flex-shrink: 0;
+}
+
+
 .game-over-message {
     color: white;
+    text-align: center;
 }
 
 .promotion-dialog {
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 300px;
+    width: 100%;
     height: 100px;
 }
 
